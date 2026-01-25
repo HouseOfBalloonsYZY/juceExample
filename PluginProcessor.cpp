@@ -1,5 +1,12 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "Phasor.h"
+
+
+fx::Phasor _phasor(440.0f, 44100.0f);
+
+
+
 
 //==============================================================================
 AudioPluginAudioProcessor::AudioPluginAudioProcessor()
@@ -145,19 +152,34 @@ void AudioPluginAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     // the samples and the outer loop is handling the channels.
     // Alternatively, you can process the samples with the channels
     // interleaved by keeping the same state.
+
+
+    // allocate array
+    float *b = new float[buffer.getNumSamples()]; 
+
+    for (int sample = 0; sample < buffer.getNumSamples(); ++sample) 
+    {
+        // phasor only controls the phase of the waveform here, not an actual sound we want to hear
+        b[sample] = fx::sin7(_phasor());
+    }
+
+    // for all channels
     for (int channel = 0; channel < totalNumInputChannels; ++channel)
     {
         auto* channelData = buffer.getWritePointer (channel);
         juce::ignoreUnused (channelData);
-        // ..do something to the data...
+        
         for (int sample = 0; sample < buffer.getNumSamples(); ++sample)
         {
-            // Example: simple gain reduction
-            channelData[sample] = 0;
+            // assign sine waves sample value to channel buffer
+            channelData[sample] = b[sample];
         }
-        channelData[0] = 1;
     }
+
+    delete[] b;
 }
+
+
 
 //==============================================================================
 bool AudioPluginAudioProcessor::hasEditor() const
