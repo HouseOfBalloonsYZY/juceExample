@@ -18,7 +18,7 @@ namespace fx
         return process();
     }
 
-    void Phasor::frequency(float hertz, float sampleRate) 
+    void Phasor::setFrequency(float hertz, float sampleRate) 
     {
         frequency_ = hertz / sampleRate;
     }

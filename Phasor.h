@@ -1,6 +1,4 @@
 #pragma once
-
-#include <cmath>
 namespace fx
 {
     // Phasor class
@@ -14,11 +12,10 @@ namespace fx
         Phasor();
         Phasor(float hertz, float sampleRate, float offset = 0);
 
-        // overload the "call" operator ()
-        float operator()();
+        // overload the "call" operator () for processing
+        virtual float operator()();
+        virtual float process();
 
-        void frequency(float hertz, float sampleRate);
-
-        float process();
+        virtual void setFrequency(float hertz, float sampleRate);
     };
 }

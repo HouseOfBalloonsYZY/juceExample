@@ -1,9 +1,7 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
-// user header files
-#include "helper.h"
-#include "Phasor.h"
+
 
 float defaultGain = -60.0f;
 float defaultFrequency = 440.0f;
@@ -114,13 +112,16 @@ void AudioPluginAudioProcessor::prepareToPlay (double sampleRate, int samplesPer
     // Use this method as the place to do any pre-playback
     // initialisation that you need..
     juce::ignoreUnused (sampleRate, samplesPerBlock);
-    _phasor.frequency(defaultFrequency, sampleRate);
+    _phasor.setFrequency(defaultFrequency, sampleRate);
+    _soundWave = new fx::SchoffhauzerSawtooth(defaultFrequency, sampleRate);
 }
 
 void AudioPluginAudioProcessor::releaseResources()
 {
     // When playback stops, you can use this as an opportunity to free up any
     // spare memory, etc.
+    delete _soundWave;
+    _soundWave = nullptr;
 }
 
 bool AudioPluginAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -185,8 +186,9 @@ void AudioPluginAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     _gain = fx::dbtoa(fx::map(_gain, 0.0f, 1.0f, -60.0f, 0.0f)); // -60 dB to 0 dB
 
     // set frequency
-    _phasor.frequency(fx::map(_frequency, 0.0f, 1.0f, 20.0f, 20000.0f), getSampleRate());
-    
+    _phasor.setFrequency(fx::map(_frequency, 0.0f, 1.0f, 20.0f, 20000.0f), getSampleRate());
+    (*_soundWave).setFrequency(fx::map(_frequency, 0.0f, 1.0f, 20.0f, 20000.0f), getSampleRate());
+
 
     // allocate array
     float *_buffer = new float[buffer.getNumSamples()]; 
@@ -194,7 +196,7 @@ void AudioPluginAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     for (int sample = 0; sample < buffer.getNumSamples(); ++sample) 
     {
         // phasor only controls the phase of the waveform here, not an actual sound we want to hear
-        _buffer[sample] = fx::sin7(_phasor());
+        _buffer[sample] = (*_soundWave)();
     }
 
     // for all channels

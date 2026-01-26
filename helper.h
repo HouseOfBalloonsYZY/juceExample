@@ -1,12 +1,14 @@
 #pragma once
 
 #include <cmath>
-#include <juce_core/juce_core.h>
+//// causing strange problems with jasseract
+//// the helper.h cannot be included in other files that include juce headers
+// #include <juce_core/juce_core.h>
 
 namespace fx
 {
     // 7th order Taylor series approximation of sin(x) around 0
-    // the phase is also normalized between 0 and 1 here
+    // the phase input is also normalized between 0 and 1 here
     inline float sin7(float x) 
     {
         // 7 multiplies + 7 addition/subtraction
@@ -30,8 +32,8 @@ namespace fx
         //// idk what this does...
         ////// ok this makes sure whatever is in () happens, otherwise stop debugging
         //
-        // why can't say juce::jassert?
-        jassert(high > low);
+        //// why can't say juce::jassert?
+        //// jassert(high > low);
 
         if (value >= high) 
         {

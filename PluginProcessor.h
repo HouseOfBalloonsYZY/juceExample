@@ -1,7 +1,14 @@
 #pragma once
 
 #include <juce_audio_processors/juce_audio_processors.h>
+
+
+// user header files
+#include "helper.h"
 #include "Phasor.h"
+#include "SoundWave.h"
+#include "SineWave.h"
+#include "SchoffhauzerSawtooth.h"
 
 //==============================================================================
 class AudioPluginAudioProcessor final : public juce::AudioProcessor
@@ -49,4 +56,6 @@ private:
     //==============================================================================
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AudioPluginAudioProcessor)
     fx::Phasor _phasor;
+    // polyphonic sound wave generator
+    fx::SoundWave* _soundWave = nullptr;
 };
