@@ -17,6 +17,9 @@ AudioPluginAudioProcessorEditor::AudioPluginAudioProcessorEditor (AudioPluginAud
     attachment.push_back
     (std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(processorRef.apvts, "frequency", frequencySlider));
         addAndMakeVisible(frequencySlider);
+    attachment.push_back
+    (std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(processorRef.apvts, "virtualFilter", virtualFilter));
+        addAndMakeVisible(virtualFilter);
 }
 
 AudioPluginAudioProcessorEditor::~AudioPluginAudioProcessorEditor()
@@ -29,9 +32,9 @@ void AudioPluginAudioProcessorEditor::paint (juce::Graphics& g)
     // (Our component is opaque, so we must completely fill the background with a solid colour)
     g.fillAll (getLookAndFeel().findColour (juce::ResizableWindow::backgroundColourId));
 
-    g.setColour (juce::Colours::white);
-    g.setFont (15.0f);
-    g.drawFittedText ("Hello World!", getLocalBounds(), juce::Justification::centred, 1);
+    // g.setColour (juce::Colours::white);
+    // g.setFont (15.0f);
+    // g.drawFittedText ("Hello World!", getLocalBounds(), juce::Justification::centred, 1);
 }
 
 void AudioPluginAudioProcessorEditor::resized()
@@ -44,4 +47,5 @@ void AudioPluginAudioProcessorEditor::resized()
     auto height = 40;
     gainSlider.setBounds(area.removeFromTop(height));
     frequencySlider.setBounds(area.removeFromTop(height));
+    virtualFilter.setBounds(area.removeFromTop(height));
 }

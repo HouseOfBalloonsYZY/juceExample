@@ -11,5 +11,8 @@ namespace fx
     {
     protected:
         Phasor phasor_;
+
+    public:
+        virtual void setCutoff(float) =0;
     };
 }

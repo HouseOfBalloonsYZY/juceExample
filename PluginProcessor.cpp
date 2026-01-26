@@ -5,7 +5,7 @@
 
 float defaultGain = -60.0f;
 float defaultFrequency = 440.0f;
-
+float defaultVirtualFilter = 1.0f;
 juce::AudioProcessorValueTreeState::ParameterLayout parameters() 
 {
     std::vector<std::unique_ptr<juce::RangedAudioParameter>> parameter_list;
@@ -16,7 +16,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout parameters()
         juce::ParameterID{"gain", 1}, "Gain", -60.0, 0.0, defaultGain));
     parameter_list.push_back(std::make_unique<juce::AudioParameterFloat>(
         juce::ParameterID{"frequency", 2}, "Frequency", 20.0, 20000.0, defaultFrequency));
-    
+    parameter_list.push_back(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{"virtualFilter", 3}, "Virtual Filter", 0.0, 1.0, defaultVirtualFilter));
     return {parameter_list.begin(), parameter_list.end()};
 }
 
@@ -112,7 +113,7 @@ void AudioPluginAudioProcessor::prepareToPlay (double sampleRate, int samplesPer
     // Use this method as the place to do any pre-playback
     // initialisation that you need..
     juce::ignoreUnused (sampleRate, samplesPerBlock);
-    _phasor.setFrequency(defaultFrequency, sampleRate);
+    // _phasor.setFrequency(defaultFrequency, sampleRate);
     _soundWave = new fx::SchoffhauzerSawtooth(defaultFrequency, sampleRate);
 }
 
@@ -186,8 +187,11 @@ void AudioPluginAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     _gain = fx::dbtoa(fx::map(_gain, 0.0f, 1.0f, -60.0f, 0.0f)); // -60 dB to 0 dB
 
     // set frequency
-    _phasor.setFrequency(fx::map(_frequency, 0.0f, 1.0f, 20.0f, 20000.0f), getSampleRate());
+    // _phasor.setFrequency(fx::map(_frequency, 0.0f, 1.0f, 20.0f, 20000.0f), getSampleRate());
     (*_soundWave).setFrequency(fx::map(_frequency, 0.0f, 1.0f, 20.0f, 20000.0f), getSampleRate());
+
+
+    (*_soundWave).setCutoff(apvts.getParameter("virtualFilter")->getValue());
 
 
     // allocate array

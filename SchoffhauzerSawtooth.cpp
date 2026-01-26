@@ -1,6 +1,21 @@
 #include "SchoffhauzerSawtooth.h"
 #include "helper.h"
 
+
+// this is done with gemini 3.0
+// haven't completely figured out the math in the Schoffhauzer paper yet
+
+// here are the prompt
+//
+// uploaded Schoffhauzer paper, helper.h, Phasor.h/cpp, SoundWave.h, SineWave.h/cpp
+//
+// Write it in c++. I have defined a lot of classes before. 
+// Eventually this will be a JUCE plugin. So write another class called SchoffhauzerSawtooth that inherit SoundWave, 
+// and use the phasor_ and SineWave class if needed.
+//
+// For math functions, if something other user defined function is needed, write it in helper. 
+// And always use the math functions (for example the sine function) in helper.h instead of standard library if possible.
+
 namespace fx
 {
     SchoffhauzerSawtooth::SchoffhauzerSawtooth(float hertz, float sampleRate)
@@ -18,7 +33,7 @@ namespace fx
         // 2. Calculate scaling amount (Beta) [cite: 37, 181]
         // Beta = 13 * (0.5 - w)^4
         float n = 0.5f - w_;
-        scaling_ = 13.0f * n * n * n * n;
+        baseScaling_ = 13.0f * n * n * n * n;
 
         // 3. Calculate DC compensation [cite: 70, 181]
         // DC = 0.376 - 0.752 * w
@@ -32,6 +47,13 @@ namespace fx
         phasor_.setFrequency(hertz, sampleRate);
     }
 
+    void SchoffhauzerSawtooth::setCutoff(float normalizedCutoff)
+    {
+        // Clamp 0-1 and update the active modulation index
+        cutoff_ = (normalizedCutoff > 1.0f) ? 1.0f : ((normalizedCutoff < 0.0f) ? 0.0f : normalizedCutoff);
+        activeScaling_ = baseScaling_ * cutoff_; // 
+    }
+
     float SchoffhauzerSawtooth::process()
     {
         // 1. Get current phase from the phasor (0.0 to 1.0)
@@ -40,7 +62,7 @@ namespace fx
         // 2. Frequency Modulation with Feedback [cite: 32, 188]
         // The paper uses sin(2 * pi * (phase + lastOutput * scaling))
         // Your sin7 likely handles 0-1 normalization, so we wrap the input.
-        float modulation = phase + (lastOutput_ * scaling_);
+        float modulation = phase + (lastOutput_ * activeScaling_);
         float currentSin = sin7(fx::wrap(modulation)); 
         
         // 3. Averaging for stability and anti-aliasing [cite: 32, 188]

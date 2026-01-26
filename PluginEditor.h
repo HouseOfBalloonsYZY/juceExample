@@ -21,6 +21,7 @@ private:
     // gain slider
     juce::Slider gainSlider;
     juce::Slider frequencySlider;
+    juce::Slider virtualFilter;
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>> attachment;
 
 
