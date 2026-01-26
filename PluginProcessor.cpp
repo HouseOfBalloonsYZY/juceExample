@@ -1,23 +1,41 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+
+// user header files
+#include "helper.h"
 #include "Phasor.h"
 
+float defaultGain = -60.0f;
+float defaultFrequency = 440.0f;
 
-fx::Phasor _phasor(440.0f, 44100.0f);
+juce::AudioProcessorValueTreeState::ParameterLayout parameters() 
+{
+    std::vector<std::unique_ptr<juce::RangedAudioParameter>> parameter_list;
 
+    // gain parameter from -60 dB to 0 dB
+    //// idk what's the parameters here tho
+    parameter_list.push_back(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{"gain", 1}, "Gain", -60.0, 0.0, defaultGain));
+    parameter_list.push_back(std::make_unique<juce::AudioParameterFloat>(
+        juce::ParameterID{"frequency", 2}, "Frequency", 20.0, 20000.0, defaultFrequency));
+    
+    return {parameter_list.begin(), parameter_list.end()};
+}
 
 
 
 //==============================================================================
 AudioPluginAudioProcessor::AudioPluginAudioProcessor()
-     : AudioProcessor (BusesProperties()
-                     #if ! JucePlugin_IsMidiEffect
-                      #if ! JucePlugin_IsSynth
-                       .withInput  ("Input",  juce::AudioChannelSet::stereo(), true)
-                      #endif
-                       .withOutput ("Output", juce::AudioChannelSet::stereo(), true)
-                     #endif
-                       )
+    : AudioProcessor (BusesProperties()
+                    #if ! JucePlugin_IsMidiEffect
+                        #if ! JucePlugin_IsSynth
+                            .withInput ("Input",  juce::AudioChannelSet::stereo(), true)
+                        #endif
+                        .withOutput ("Output", juce::AudioChannelSet::stereo(), true)
+                    #endif 
+                    ),
+                    // initialize APVTS
+                    apvts(*this, nullptr, "Parameters", parameters())
 {
 }
 
@@ -96,6 +114,7 @@ void AudioPluginAudioProcessor::prepareToPlay (double sampleRate, int samplesPer
     // Use this method as the place to do any pre-playback
     // initialisation that you need..
     juce::ignoreUnused (sampleRate, samplesPerBlock);
+    _phasor.frequency(defaultFrequency, sampleRate);
 }
 
 void AudioPluginAudioProcessor::releaseResources()
@@ -154,13 +173,28 @@ void AudioPluginAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     // interleaved by keeping the same state.
 
 
+
+
+    float _gain = apvts.getParameter("gain")->getValue();
+    float _frequency = apvts.getParameter("frequency")->getValue();
+
+    // 0.0 to 1.0
+    // _gain parameter was normalized, so we need to convert it back to actual gain value
+    // 0-1 parameter to -60 dB to 0 dB
+    // then dB to amplitude 0-1 (logarithmically)
+    _gain = fx::dbtoa(fx::map(_gain, 0.0f, 1.0f, -60.0f, 0.0f)); // -60 dB to 0 dB
+
+    // set frequency
+    _phasor.frequency(fx::map(_frequency, 0.0f, 1.0f, 20.0f, 20000.0f), getSampleRate());
+    
+
     // allocate array
-    float *b = new float[buffer.getNumSamples()]; 
+    float *_buffer = new float[buffer.getNumSamples()]; 
 
     for (int sample = 0; sample < buffer.getNumSamples(); ++sample) 
     {
         // phasor only controls the phase of the waveform here, not an actual sound we want to hear
-        b[sample] = fx::sin7(_phasor());
+        _buffer[sample] = fx::sin7(_phasor());
     }
 
     // for all channels
@@ -172,11 +206,12 @@ void AudioPluginAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
         for (int sample = 0; sample < buffer.getNumSamples(); ++sample)
         {
             // assign sine waves sample value to channel buffer
-            channelData[sample] = b[sample];
+            // apply gain
+            channelData[sample] = _buffer[sample] * _gain;
         }
     }
 
-    delete[] b;
+    delete[] _buffer;
 }
 
 

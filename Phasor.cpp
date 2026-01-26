@@ -1,7 +1,15 @@
 #include "Phasor.h"
+#include "helper.h"
 
 namespace fx
 {
+    Phasor::Phasor()
+    {
+        frequency_ = 440.0f / 48000.0f; // default to 440 Hz at 48000 sample rate
+        offset_ = 0.0f;
+        phase_ = 0.0f;
+    }
+
     Phasor::Phasor(float hertz, float sampleRate, float offset)
     :frequency_(hertz / sampleRate), offset_(offset), phase_(0) {}
 
@@ -17,21 +25,20 @@ namespace fx
 
     float Phasor::process() 
     {
-        // wrap
-        // this is to ensure phase_ is always between 0 and 1
-        if (phase_ >= 1.0f) phase_ -= 1.0f;
+        // normalization
+        phase_ = fx::wrap(phase_, 1.0f, 0.0f);
 
         // where the output sound wave is actually processed: phase -(function)-> output
         // since this is a phasor, it's just a ramp from 0 to 1
         // so it's phase_ + offset_
         float output = phase_ + offset_;
             
-        if (output >= 1.0f) output -= 1.0f;
+        // normalization
+        output = fx::wrap(output, 1.0f, 0.0f);
 
         // phase increment according to normalized frequency
-        // ?
-        // "side effect" // changes internal state
-        // ?
+        // 
+        //// "side effect" // changes internal state
         phase_ += frequency_; 
 
         return output;

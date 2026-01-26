@@ -9,6 +9,14 @@ AudioPluginAudioProcessorEditor::AudioPluginAudioProcessorEditor (AudioPluginAud
     // Make sure that before the constructor has finished, you've set the
     // editor's size to whatever you need it to be.
     setSize (400, 300);
+
+    // setup gain slider
+    attachment.push_back
+    (std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(processorRef.apvts, "gain", gainSlider));
+        addAndMakeVisible(gainSlider);
+    attachment.push_back
+    (std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(processorRef.apvts, "frequency", frequencySlider));
+        addAndMakeVisible(frequencySlider);
 }
 
 AudioPluginAudioProcessorEditor::~AudioPluginAudioProcessorEditor()
@@ -30,4 +38,10 @@ void AudioPluginAudioProcessorEditor::resized()
 {
     // This is generally where you'll want to lay out the positions of any
     // subcomponents in your editor..
+
+    // put gain slider at the top
+    auto area = getLocalBounds();
+    auto height = 40;
+    gainSlider.setBounds(area.removeFromTop(height));
+    frequencySlider.setBounds(area.removeFromTop(height));
 }
