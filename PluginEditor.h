@@ -2,6 +2,9 @@
 
 #include "PluginProcessor.h"
 
+// for the MIDI keyboard component
+#include <juce_audio_utils/juce_audio_utils.h>
+
 //==============================================================================
 class AudioPluginAudioProcessorEditor final : public juce::AudioProcessorEditor
 {
@@ -22,7 +25,15 @@ private:
     juce::Slider gainSlider;
     juce::Slider frequencySlider;
     juce::Slider virtualFilter;
+    
+    // MIDI mode toggle button
+    juce::ToggleButton useMidiModeButton;
+    
+    // MIDI keyboard
+    juce::MidiKeyboardComponent midiKeyboard;
+    
     std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>> attachment;
+    std::vector<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>> buttonAttachment;
 
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (AudioPluginAudioProcessorEditor)

@@ -51,6 +51,14 @@ public:
     void setStateInformation (const void* data, int sizeInBytes) override;
 
     juce::AudioProcessorValueTreeState apvts;
+    juce::MidiKeyboardState keyboardState;
+    
+    juce::MidiKeyboardState& getKeyboardState() { return keyboardState; }
+    
+    // Store MIDI key states for processing
+    std::array<bool, 128> midiNotes {};
+    bool isMidiPlaying = false;
+    bool useMidiInput = false;
 
 private:
     //==============================================================================

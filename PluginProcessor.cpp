@@ -6,6 +6,8 @@
 float defaultGain = -60.0f;
 float defaultFrequency = 440.0f;
 float defaultVirtualFilter = 1.0f;
+bool defaultUseMidiMode = false;
+
 juce::AudioProcessorValueTreeState::ParameterLayout parameters() 
 {
     std::vector<std::unique_ptr<juce::RangedAudioParameter>> parameter_list;
@@ -18,6 +20,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout parameters()
         juce::ParameterID{"frequency", 2}, "Frequency", 20.0, 20000.0, defaultFrequency));
     parameter_list.push_back(std::make_unique<juce::AudioParameterFloat>(
         juce::ParameterID{"virtualFilter", 3}, "Virtual Filter", 0.0, 1.0, defaultVirtualFilter));
+    parameter_list.push_back(std::make_unique<juce::AudioParameterBool>(
+        juce::ParameterID{"useMidiMode", 4}, "Use MIDI Input", defaultUseMidiMode));
     return {parameter_list.begin(), parameter_list.end()};
 }
 
@@ -152,7 +156,7 @@ bool AudioPluginAudioProcessor::isBusesLayoutSupported (const BusesLayout& layou
 void AudioPluginAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
                                               juce::MidiBuffer& midiMessages)
 {
-    juce::ignoreUnused (midiMessages);
+    // juce::ignoreUnused (midiMessages);
 
     juce::ScopedNoDenormals noDenormals;
     auto totalNumInputChannels  = getTotalNumInputChannels();
@@ -179,6 +183,7 @@ void AudioPluginAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
 
     float _gain = apvts.getParameter("gain")->getValue();
     float _frequency = apvts.getParameter("frequency")->getValue();
+    useMidiInput = apvts.getParameter("useMidiMode")->getValue() > 0.5f;
 
     // 0.0 to 1.0
     // _gain parameter was normalized, so we need to convert it back to actual gain value
@@ -186,21 +191,66 @@ void AudioPluginAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     // then dB to amplitude 0-1 (logarithmically)
     _gain = fx::dbtoa(fx::map(_gain, 0.0f, 1.0f, -60.0f, 0.0f)); // -60 dB to 0 dB
 
-    // set frequency
-    // _phasor.setFrequency(fx::map(_frequency, 0.0f, 1.0f, 20.0f, 20000.0f), getSampleRate());
-    (*_soundWave).setFrequency(fx::map(_frequency, 0.0f, 1.0f, 20.0f, 20000.0f), getSampleRate());
-
-
     (*_soundWave).setCutoff(apvts.getParameter("virtualFilter")->getValue());
 
+    // Process MIDI messages if MIDI mode is active
+    if (useMidiInput)
+    {
+        keyboardState.processNextMidiBuffer(midiMessages, 0, buffer.getNumSamples(), true);
+        
+        for (auto metadata : midiMessages)
+        {
+            auto message = metadata.getMessage();
+            if (message.isNoteOn())
+            {
+                int noteNumber = message.getNoteNumber();
+                // Convert MIDI note number to frequency using mtof
+                float midiFrequency = fx::mtof(static_cast<float>(noteNumber));
+                midiNotes[noteNumber] = true;
+                isMidiPlaying = true;
+                (*_soundWave).setFrequency(midiFrequency, getSampleRate());
+                (*_soundWave).setCutoff(apvts.getParameter("virtualFilter")->getValue());
+            }
+            else if (message.isNoteOff())
+            {
+                int noteNumber = message.getNoteNumber();
+                midiNotes[noteNumber] = false;
+                isMidiPlaying = false;
+            }
+        }
+    }
+    else 
+    {
+        // set frequency
+        float mappedFrequency = fx::map(_frequency, 0.0f, 1.0f, 20.0f, 20000.0f);
+        (*_soundWave).setFrequency(mappedFrequency, getSampleRate());
+
+    }
 
     // allocate array
-    float *_buffer = new float[buffer.getNumSamples()]; 
+    float *_buffer = new float[buffer.getNumSamples()];
 
-    for (int sample = 0; sample < buffer.getNumSamples(); ++sample) 
+    if (useMidiInput)
     {
-        // phasor only controls the phase of the waveform here, not an actual sound we want to hear
-        _buffer[sample] = (*_soundWave)();
+        if (isMidiPlaying)
+        {
+            // Play the last active MIDI note
+            for (int sample = 0; sample < buffer.getNumSamples(); ++sample)
+            {
+                _buffer[sample] = (*_soundWave)();
+            }
+        }
+        else
+            // No active notes in MIDI mode
+            std::fill(_buffer, _buffer + buffer.getNumSamples(), 0.0f);
+    }
+    else
+    {
+        // Use slider frequency
+        for (int sample = 0; sample < buffer.getNumSamples(); ++sample)
+        {
+            _buffer[sample] = (*_soundWave)();
+        }
     }
 
     // for all channels
